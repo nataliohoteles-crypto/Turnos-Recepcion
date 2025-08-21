@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Turnos – Sustituto por empleado (L amarillo)</title>
+  <style>
+    :root{ --brand:#045a91; --brand2:#00aeef; --ink:#1b2633; --muted:#667786; --bg:#f6fafc; --card:#ffffff; --radius:18px }
+    html,body{margin:0;background:#f6fafc;color:#1b2633;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+    .wrap{max-width:1280px;margin:26px auto 56px;padding:0 16px}
+    .hero{background:linear-gradient(110deg,#e8f4ff,#f7fbff 60%,#e8f6ff);border-radius:18px;box-shadow:0 10px 32px rgba(4,90,145,.08);padding:18px;margin-bottom:16px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .btn{border:1px solid #cfe0ec;background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,#045a91,#00aeef);color:#fff;border:none}
+    .pill{display:inline-block;padding:4px 9px;border-radius:999px;border:1px solid #e6eef6;background:#fff;font-size:.8rem}
+    .panel{background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(4,90,145,.06);padding:14px 16px;margin-top:16px}
+    label{display:block;font-size:.82rem;color:#395065;margin-bottom:6px}
+    input[type="text"], select, input[type="date"]{width:100%;padding:10px 12px;border:1px solid #d7e4ef;border-radius:12px;background:#fff;outline:none}
+    .cards{display:grid;grid-template-columns:1fr;gap:16px;margin-top:10px}
+    .card{background:#fff;border:1px solid #e6eef6;border-radius:16px;box-shadow:0 4px 18px rgba(4,90,145,.06);page-break-inside:avoid}
+    .card header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e6eef6;background:#f9fbff;border-top-left-radius:16px;border-top-right-radius:16px}
+    .card header h3{margin:0;font-size:1rem;color:#045a91}
+    table{border-collapse:separate;border-spacing:0;width:100%}
+    th, td{border-bottom:1px solid #eef3f8;border-right:1px solid #eef3f8;padding:8px 10px;vertical-align:middle}
+    th:last-child, td:last-child{border-right:none}
+    th{font-size:.78rem;color:#395065;background:#f4f7fb;text-align:left;position:sticky;top:0;z-index:1}
+    .badge-sm{font-size:.78rem;color:#395065}
+    .square{height:28px;border-radius:6px;border:1px solid #e6eef6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+    .sq-m{background:#e9f7ef;border-color:#bfe3c7}
+    .sq-t{background:#fff8df;border-color:#f5e9b6}
+    .sq-n{background:#eef2ff;border-color:#c6d7ff}
+    .sq-d{background:#ffe6e6;border-color:#ffc7c7}
+    .sq-empty{background:#fff}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 12px;color:#395065}
+    .legend .square{width:28px}
+    .emp{display:flex;flex-direction:column;gap:2px}
+    .vac{color:#b42318;text-decoration:line-through;font-weight:600}
+    .sub{color:#6a4b00;background:#fff7cc;border:1px solid #ffe08a;border-radius:8px;padding:0 6px;display:inline-block;font-size:.85rem}
+    .subline{font-size:.85rem;color:#6a4b00}
+    .hint{font-size:.84rem;color:#5b7186}
+    .toolbar{display:flex;gap:8px;align-items:center}
+    input[type=file]{display:none}
+    .filelabel{border:1px dashed #b7ccdb;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:600;color:#045a91;background:#f0f7fc}
+    @media print{ .hidden-print{display:none!important} body{background:#fff} .wrap{max-width:100%;margin:0;padding:0} .hero{box-shadow:none;border-radius:0;background:#fff;padding:0 16px 8px} .panel{box-shadow:none} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="row">
+        <h1 style="margin:0;flex:1 1 auto">Plantilla semanal</h1>
+        <div class="toolbar hidden-print">
+          <button id="downloadPdf" class="btn primary">Descargar PDF</button>
+          <label class="filelabel">
+            Cargar JSON
+            <input id="fileJson" type="file" accept=".json,application/json" />
+          </label>
+        </div>
+        <span class="pill">Fuente: <b id="fuente">JSON local</b></span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1">
+          <label>Buscar</label>
+          <input id="q" type="text" placeholder="Nombre u hotel..." />
+        </div>
+        <div>
+          <label>Hotel</label>
+          <select id="hotel" multiple size="4"></select>
+        </div>
+        <div>
+          <label>Desde</label>
+          <input id="desde" type="date" />
+        </div>
+        <div>
+          <label>Hasta</label>
+          <input id="hasta" type="date" />
+        </div>
+        <div class="pill">Registros: <b id="total">0</b> | Mostrando: <b id="shown">0</b></div>
+      </div>
+    </div>
+
+    <div id="viewCards" class="panel">
+      <div class="legend hidden-print">
+        <div class="row" style="gap:8px">
+          <div class="square sq-m"></div> Mañana
+          <div class="square sq-t"></div> Tarde
+          <div class="square sq-n"></div> Noches
+          <div class="square sq-d"></div> Descanso
+          <div class="square sq-empty"></div> —
+          <span class="vac">Nombre</span> = Vacaciones (fondo rojo en C)
+          <span class="sub">Sustituto/a</span> (fondo amarillo en L)
+        </div>
+      </div>
+      <div id="cards" class="cards"></div>
+      <div class="footer-note"><div id="status" class="hint"></div></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (s)=>document.querySelector(s);
+    const $$ = (s)=>Array.from(document.querySelectorAll(s));
+    const normalize = (s)=> (s||'').toString().trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').replace(/_/g,' ').trim();
+    let ALL=[], FILTERED=[];
+
+    function fmtFecha(iso){ if(!iso) return ''; const d = new Date(iso+'T00:00:00'); return isNaN(d)?iso:d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+    function buildLookups(){ const hoteles=new Set(); for(const r of ALL){ if(r.Hotel) hoteles.add(r.Hotel); } return {hoteles}; }
+    function renderFilters(look){ const hotel=$('#hotel'); hotel.innerHTML=''; Array.from(look.hoteles).sort((a,b)=> a.localeCompare(b,'es')).forEach(h=>{ const o=document.createElement('option'); o.value=h; o.textContent=h; o.selected=true; hotel.appendChild(o); }); }
+    function getFilters(){ const q=normalize($('#q').value); const hotelSel=Array.from($('#hotel').selectedOptions).map(o=>o.value); const desde=$('#desde').value||null; const hasta=$('#hasta').value||null; return {q,hotelSel,desde,hasta}; }
+    function pass(r,f){ if(f.hotelSel.length && !f.hotelSel.includes(r.Hotel)) return false; if(f.desde && r.Fecha && r.Fecha < f.desde) return false; if(f.hasta && r.Fecha && r.Fecha > f.hasta) return false; if(f.q){ const blob=normalize([r.Empleado,r.Hotel].join(' ')); if(!blob.includes(f.q)) return false; } return true; }
+    function applyFilters(){ FILTERED = ALL.filter(r=>pass(r,getFilters())); renderCards(FILTERED); $('#shown').textContent = Math.min(FILTERED.length,2000); $('#total').textContent = FILTERED.length; if(FILTERED.length>2000) $('#status').textContent='Mostrando 2000 de '+FILTERED.length+'. Reduce el rango de fechas.'; else $('#status').textContent=''; }
+
+    const DAY_ORDER = {'Lunes':1,'Martes':2,'Miércoles':3,'Jueves':4,'Viernes':5,'Sábado':6,'Domingo':7};
+    function sqClass(t){ if(t==='Mañana'||t==='M') return 'sq-m'; if(t==='Tarde'||t==='T') return 'sq-t'; if(/Noches?/i.test(t)) return 'sq-n'; if(t==='Descanso'||t==='D') return 'sq-d'; if(!t) return 'sq-empty'; return 'sq-empty'; }
+
+    // Colores
+    function hexNorm(h){ if(!h) return ''; h=String(h).trim(); if(!h) return ''; if(h[0] !== '#') h='#'+h; if(/^#([0-9a-fA-F]{3})$/.test(h)){ const r=h[1],g=h[2],b=h[3]; h = `#${r}${r}${g}${g}${b}${b}`; } return h.toLowerCase(); }
+    function rgbFromHex(h){ h=hexNorm(h); if(!/^#([0-9a-f]{6})$/i.test(h)) return [NaN,NaN,NaN]; return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+    function isRed(h){ const [r,g,b]=rgbFromHex(h); return (r>=200 && g<=80 && b<=80); }
+    function isYellow(h){ const [r,g,b]=rgbFromHex(h); return (r>=200 && g>=200 && b<=120); }
+
+    function groupByWeek(rows){
+      const map=new Map();
+      for(const r of rows){
+        const key=(r.SemanaInicio||'')+'|'+(r.Hotel||'');
+        if(!map.has(key)) map.set(key,{semana:r.SemanaNum,inicio:r.SemanaInicio,hotel:r.Hotel,rows:[]});
+        map.get(key).rows.push(r);
+      }
+      return Array.from(map.values()).sort((a,b)=> String(a.inicio).localeCompare(String(b.inicio)) || String(a.hotel).localeCompare(String(b.hotel)));
+    }
+
+    function renderCards(rows){
+      const wrap = $('#cards'); wrap.innerHTML='';
+      const groups = groupByWeek(rows);
+      for(const g of groups){
+        // orden según EmpRow original
+        const empOrder = new Map();
+        for(const r of g.rows){ const k=r.Empleado; if(!empOrder.has(k)) empOrder.set(k, r.EmpRow||99999); else empOrder.set(k, Math.min(empOrder.get(k), r.EmpRow||99999)); }
+        const empleados = Array.from(new Set(g.rows.map(r=>r.Empleado)))
+          .sort((a,b)=> (empOrder.get(a)||99999)-(empOrder.get(b)||99999));
+
+        const dates = {}; for(const r of g.rows){ if(r.Fecha && r.Dia && !dates[r.Dia]) dates[r.Dia] = r.Fecha; }
+
+        const card = document.createElement('div'); card.className='card';
+        const semanaTxt = g.inicio ? `Semana ${g.semana||''} · desde ${fmtFecha(g.inicio)}` : `Semana ${g.semana||''}`;
+        card.innerHTML = `<header><h3>${g.hotel||'—'} · ${semanaTxt}</h3><span class="badge-sm">${empleados.length} empleados</span></header>`;
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const trh = document.createElement('tr');
+        trh.innerHTML = `<th>Empleado</th>` + ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>{
+          const ds = dates[d] ? `${d}<br><span class="badge-sm">${fmtFecha(dates[d])}</span>` : d;
+          return `<th>${ds}</th>`;
+        }).join('');
+        thead.appendChild(trh); table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        for(const emp of empleados){
+          const arr = g.rows.filter(r=>r.Empleado===emp).sort((a,b)=>(DAY_ORDER[a.Dia]||9)-(DAY_ORDER[b.Dia]||9));
+          const vac = arr.length? isRed(arr[0].NameColorC): false;
+          const isSub = arr.length? isYellow(arr[0].SubColorL): false;
+          const nightsEmp = arr.filter(r=> (r.Turno==='N') || /Noches?/i.test(r.TurnoLargo||'')).length;
+
+          const empHTML = vac
+            ? `<span class="vac">${emp}</span>`
+            : `<b>${emp}</b>`;
+
+          const subLine = isSub ? `<div class="subline">🟡 <span class="sub">Sustituto/a</span></div>` : '';
+          const nightsLine = `<div class="badge-sm">Noches: ${nightsEmp}</div>`;
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td class="emp">${empHTML}${subLine}${nightsLine}</td>` + ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'].map(d=>{
+            const row = arr.find(x=>x.Dia===d);
+            const t = row ? (row.TurnoLargo||row.Turno||'') : '';
+            const abbr = t ? (t==='Mañana'?'M':t==='Tarde'?'T':/Noches?/i.test(t)?'N':t==='Descanso'?'D':'') : '';
+            const cell = document.createElement('td'); cell.innerHTML = `<div class="square ${sqClass(t)}">${abbr}</div>`; cell.title = t || '—'; return cell.outerHTML;
+          }).join('');
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        card.appendChild(table);
+        wrap.appendChild(card);
+      }
+    }
+
+    function loadFromFile(){
+      const inp = document.getElementById('fileJson');
+      inp.addEventListener('change', ev=>{
+        const f = ev.target.files && ev.target.files[0];
+        if(!f) return;
+        const rd = new FileReader();
+        rd.onload = e=>{
+          try{
+            const comb = JSON.parse(e.target.result);
+            ALL = comb.rows || comb.ALL || [];
+            const look = buildLookups(); renderFilters(look); applyFilters();
+            $('#status').textContent = `Datos cargados: ${ALL.length} filas (desde ${f.name}).`;
+          }catch(err){
+            $('#status').innerHTML = `<span style="color:red">❌ Error al leer JSON: ${err.message}</span>`;
+          }
+        };
+        rd.readAsText(f, 'utf-8');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      $('#downloadPdf').addEventListener('click', ()=>window.print());
+      loadFromFile();
+      $('#q').addEventListener('input', applyFilters);
+      $('#hotel').addEventListener('change', applyFilters);
+      $('#desde').addEventListener('change', applyFilters);
+      $('#hasta').addEventListener('change', applyFilters);
+    });
+  </script>
+</body>
+</html>
